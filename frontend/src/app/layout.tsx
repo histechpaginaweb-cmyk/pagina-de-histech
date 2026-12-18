@@ -21,6 +21,7 @@ const spaceGrotesk = Space_Grotesk({
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
+  manifest: "/manifest.webmanifest",
   title: {
     default: `${siteConfig.name} — Tecnología Inteligente para Empresas`,
     template: `%s | ${siteConfig.name}`,

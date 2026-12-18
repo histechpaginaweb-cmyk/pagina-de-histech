@@ -9,7 +9,10 @@ export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // El login es público; todo lo demás bajo /portal requiere sesión.
-  if (pathname === "/portal/login") return NextResponse.next();
+  // El manifest de la PWA lo pide el navegador sin cookies: debe ser público.
+  if (pathname === "/portal/login" || pathname === "/portal/manifest.webmanifest") {
+    return NextResponse.next();
+  }
 
   const hasSession = req.cookies.has(SESSION_COOKIE);
   if (!hasSession) {

@@ -36,6 +36,15 @@ const nextConfig = {
   async headers() {
     return [
       {
+        // The worker must always be revalidated so updates reach installed apps.
+        source: "/portal-sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/portal/" },
+        ],
+      },
+      {
         source: "/(.*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },

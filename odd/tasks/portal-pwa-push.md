@@ -48,10 +48,11 @@ TDD: enabled (session config). Runners: vitest (frontend), node --test (backend)
 
 - [x] T1: Backend push: model + migration, web-push sender, subscription routes, hook on ticket creation for admins. Route: delegated (writer, 2+ non-trivial files).
 - [x] T2: Frontend PWA: portal manifest, PNG icons, service worker with push handlers, SW registration, install button. Route: delegated (writer, 2+ files).
-- [ ] T3: Frontend admin "Turn on notifications" button wired to the backend endpoints. Route: delegated (writer).
+- [x] T3: Frontend admin "Turn on notifications" button wired to the backend endpoints. Route: delegated (writer).
 
 ## Progress
 
 - 2026-12-17: document created. Forecast: about 600 to 800 changed lines. The owner confirmed that only the admin receives push for now.
 - 2026-12-17: T1 done (commit 687a122). RED: node --test test/portal/push.test.js failed with module not found (lib/push.js, routes/push.routes.js missing). GREEN: 12/12 push tests, full backend suite 151/151. Route: delegated writer. Migration SQL hand-written (20261217000000_push_subscriptions).
 - 2026-12-17: T2 done (commit a305327). RED: vitest src/lib/portal failed (pwa.ts and public/portal-sw.js missing). GREEN: 20/20 new tests, full frontend suite 171/171, typecheck clean, build ok. Curl on next start: /portal/manifest.webmanifest 200 application/manifest+json, /portal-sw.js 200 js with Service-Worker-Allowed. Root manifest.ts converted to a route handler (same URL) because the file convention overrides layout metadata; middleware exempts the portal manifest. Route: delegated writer.
+- 2026-12-17: T3 done (commit 83fad30). RED: vitest push.test.ts failed (module ./push not found). GREEN: 9 new tests, full frontend suite 180/180, typecheck clean, build ok. Button lives in the portal shell sidebar, admin role only. Route: delegated writer.

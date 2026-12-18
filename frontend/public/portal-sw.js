@@ -55,7 +55,7 @@ self.addEventListener("push", function (event) {
   var p = parsePayload(raw);
   var options = {
     body: p.body,
-    icon: "/portal-icons/icon-192.png",
+    icon: "/portal-icons/icon-192.png?v=2",
     badge: "/portal-icons/badge-96.png",
     data: { url: sameOriginUrl(p.url) },
   };

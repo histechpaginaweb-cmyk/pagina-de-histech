@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   // Overrides the site-wide manifest inside /portal so the portal installs on its own.
   manifest: "/portal/manifest.webmanifest",
-  icons: { apple: "/portal-icons/apple-touch-icon.png" },
+  icons: { apple: "/portal-icons/apple-touch-icon.png?v=2" },
   appleWebApp: { capable: true, title: "HisTech Portal", statusBarStyle: "default" },
 };
 

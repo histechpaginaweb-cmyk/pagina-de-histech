@@ -48,6 +48,14 @@ services:
         sync: false # ej. "Soporte HISTECH <soporte@histech.com.co>"
       - key: PORTAL_NOTIFY_EMAIL
         sync: false # correo donde HISTECH recibe los avisos de tickets nuevos
+      # Web Push (alertas al admin por ticket nuevo). Sin estas tres no se envían push.
+      # Genera las claves con: npx web-push generate-vapid-keys
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false # ej. mailto:soporte@histech.com.co
       # Solo se usan una vez para `npm run portal:seed` (crear el primer admin):
       - key: PORTAL_ADMIN_EMAIL
         sync: false

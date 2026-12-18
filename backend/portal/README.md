@@ -39,6 +39,18 @@ PORTAL_ADMIN_PASSWORD=<mínimo-8-caracteres>
 PORTAL_ADMIN_NAME=Administrador HISTECH
 ```
 
+Opcional — alertas Web Push al administrador por cada ticket nuevo (genera las claves con
+`npx web-push generate-vapid-keys`; si falta alguna variable el push queda desactivado):
+
+```
+VAPID_PUBLIC_KEY=<clave-publica>
+VAPID_PRIVATE_KEY=<clave-privada>
+VAPID_SUBJECT=mailto:soporte@histech.com.co
+```
+
+Endpoints (bajo `/api/portal/push`, solo Admin salvo `public-key`): `GET /public-key`,
+`POST /subscription`, `DELETE /subscription`.
+
 ### 3. Migrar y sembrar
 ```bash
 cd backend

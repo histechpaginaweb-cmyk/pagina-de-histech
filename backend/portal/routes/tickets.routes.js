@@ -6,6 +6,7 @@ const { asyncHandler, HttpError } = require("../lib/http");
 const { requireAuth, requireAdmin } = require("../middleware/auth");
 const { validate } = require("../middleware/validate");
 const { upload, optimizeAndUpload } = require("../lib/uploads");
+const { getPush } = require("../lib/push");
 const { streamTicketPdf } = require("../lib/pdf");
 const { notifyNewTicket, notifyAssigned, notifyUpdated, notifyClosed } = require("../lib/mail");
 const {
@@ -167,6 +168,7 @@ router.post(
 
     const full = await prisma.ticket.findUnique({ where: { id: ticket.id }, include: ticketInclude });
     notifyNewTicket(full); // notificación por email (no bloquea la respuesta)
+    getPush().notifyAdminsNewTicket(full).catch(() => {}); // push a admins (fire-and-forget)
     res.status(201).json(full);
   }),
 );

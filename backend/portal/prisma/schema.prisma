@@ -120,10 +120,28 @@ model User {
   closedTickets  Ticket[] @relation("TicketClosedBy")
   ticketEvents   TicketEvent[]
   attachments    TicketAttachment[]
+  pushSubscriptions PushSubscription[]
 
   @@index([companyId])
   @@index([role])
   @@map("users")
+}
+
+// ── Suscripción Web Push ─────────────────────────────────────────────────────
+// Un navegador/dispositivo suscrito a las alertas push (solo administradores).
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }
 
 // ── Activo / Equipo ──────────────────────────────────────────────────────────

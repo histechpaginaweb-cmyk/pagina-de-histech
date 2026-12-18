@@ -156,12 +156,20 @@ En Render → tu servicio → **Environment**, añade (además de las de la secc
 | `RESEND_API_KEY` | API key de Resend (paso 6.4) |
 | `PORTAL_MAIL_FROM` | remitente en tu dominio, ej. `Soporte HISTECH <soporte@histech.com.co>` |
 | `PORTAL_NOTIFY_EMAIL` | correo donde HISTECH recibe los avisos de tickets nuevos |
+| `VAPID_PUBLIC_KEY` | (opcional) clave pública Web Push — alertas push al admin por ticket nuevo |
+| `VAPID_PRIVATE_KEY` | (opcional) clave privada Web Push |
+| `VAPID_SUBJECT` | (opcional) contacto VAPID, ej. `mailto:soporte@histech.com.co` |
 | `PORTAL_ADMIN_EMAIL` | correo del primer administrador (solo para el seed) |
 | `PORTAL_ADMIN_USERNAME` | usuario del primer admin (ej. `admin`) |
 | `PORTAL_ADMIN_PASSWORD` | contraseña del primer admin (mín. 8) |
 | `PORTAL_ADMIN_NAME` | nombre del primer admin (ej. `Administrador HISTECH`) |
 
 Guarda → Render redeploya y, en el build, sincroniza el esquema con Neon.
+
+> **Push (opcional):** genera el par de claves una sola vez con
+> `npx web-push generate-vapid-keys` (en `backend/`) y pon `VAPID_PUBLIC_KEY`,
+> `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` en Render. Si falta alguna, el push queda
+> desactivado sin afectar al resto del portal.
 
 ### 6.3) Crear el primer Administrador (una sola vez)
 

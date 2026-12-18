@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePortalAuth } from "@/components/portal/auth-context";
+import { NotificationsButton } from "@/components/portal/notifications-button";
 import { Spinner } from "@/components/portal/ui";
 import type { Role } from "@/lib/portal/types";
 
@@ -161,6 +162,9 @@ export function PortalShell({
               );
             })}
           </nav>
+
+          {/* Push de tickets nuevos: solo administradores */}
+          {user.role === "ADMIN_HISTECH" && <NotificationsButton />}
 
           {/* Cerrar sesión completo (solo escritorio) */}
           <button

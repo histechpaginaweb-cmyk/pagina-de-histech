@@ -48,5 +48,5 @@ export const portalApi = {
   post: <T>(path: string, body?: unknown) => portalFetch<T>(path, { method: "POST", body }),
   put: <T>(path: string, body?: unknown) => portalFetch<T>(path, { method: "PUT", body }),
   patch: <T>(path: string, body?: unknown) => portalFetch<T>(path, { method: "PATCH", body }),
-  del: <T>(path: string) => portalFetch<T>(path, { method: "DELETE" }),
+  del: <T>(path: string, body?: unknown) => portalFetch<T>(path, { method: "DELETE", body }),
 };

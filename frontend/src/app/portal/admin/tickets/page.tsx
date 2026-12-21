@@ -3,7 +3,8 @@
 // Administración de Tickets — tabla con filtros por empresa, estado, categoría,
 // prioridad y búsqueda (número/asunto).
 import * as React from "react";
-import { Search } from "lucide-react";
+import Link from "next/link";
+import { Plus, Search } from "lucide-react";
 import { PortalShell } from "@/components/portal/shell";
 import { PortalCard, Spinner, Alert } from "@/components/portal/ui";
 import { TicketsTable } from "@/components/portal/tickets-table";
@@ -45,6 +46,14 @@ export default function AdminTicketsPage() {
       requiredRole="ADMIN_HISTECH"
       title="Tickets"
       description="Todos los tickets de todas las empresas."
+      actions={
+        <Link
+          href="/portal/tickets/nuevo"
+          className="inline-flex h-11 items-center gap-2 rounded-full bg-brand-gradient px-5 text-sm font-semibold text-white transition hover:-translate-y-0.5"
+        >
+          <Plus className="size-4" /> Nuevo ticket
+        </Link>
+      }
     >
       {error && <div className="mb-4"><Alert variant="error">{error}</Alert></div>}
 

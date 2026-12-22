@@ -11,7 +11,7 @@ const subscriptionSchema = z.object({
     auth: z.string().min(1).max(512),
   }),
 });
-const unsubscribeSchema = z.object({ endpoint: z.string().url().max(2048) });
+const endpointSchema = z.object({ endpoint: z.string().url().max(2048) });
 
 function createPushRouter({ prisma, push, requireAuth, requireAdmin }) {
   const router = Router();
@@ -43,12 +43,34 @@ function createPushRouter({ prisma, push, requireAuth, requireAdmin }) {
   router.delete(
     "/subscription",
     requireAdmin,
-    validate({ body: unsubscribeSchema }),
+    validate({ body: endpointSchema }),
     asyncHandler(async (req, res) => {
       await prisma.pushSubscription.deleteMany({
         where: { endpoint: req.valid.body.endpoint, userId: req.auth.userId },
       });
       res.json({ ok: true });
+    }),
+  );
+
+  // Sends a test notification to the caller's own device and reports what happened.
+  router.post(
+    "/test",
+    requireAdmin,
+    validate({ body: endpointSchema }),
+    asyncHandler(async (req, res) => {
+      const { devices, sent, failed, removed, errors } = await push.sendToUsers(
+        [req.auth.userId],
+        {
+          title: "Notificación de prueba",
+          body: "Las notificaciones de HisTech Portal funcionan en este dispositivo.",
+          url: "/portal/admin",
+          // Unique tag so a repeated test alerts again instead of replacing silently.
+          tag: `push-test-${Date.now()}`,
+        },
+        { endpoint: req.valid.body.endpoint },
+      );
+      const statusCode = errors[0]?.statusCode ?? null;
+      res.json({ configured: push.isEnabled(), devices, sent, failed, removed, statusCode });
     }),
   );
 

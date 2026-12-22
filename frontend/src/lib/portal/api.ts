@@ -32,7 +32,13 @@ export async function portalFetch<T = unknown>(
   });
 
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch (error) {
+    // Error pages (Express 404, proxy 500) are not JSON: keep their status.
+    if (res.ok) throw error;
+  }
 
   if (!res.ok) {
     const message =

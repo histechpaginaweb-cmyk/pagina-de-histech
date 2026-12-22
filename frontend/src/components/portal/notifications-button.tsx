@@ -3,10 +3,18 @@
 // Admin-only toggle for ticket push notifications. Subscribes through the portal
 // service worker and stores the subscription in the backend.
 import * as React from "react";
-import { Bell, BellOff } from "lucide-react";
+import { Bell, BellOff, Send } from "lucide-react";
 import { portalApi } from "@/lib/portal/api";
-import { isIosDevice, isStandaloneDisplay, urlBase64ToUint8Array } from "@/lib/portal/pwa";
-import { getPushSupport, resolvePushState, toSubscriptionBody, type PushUiState } from "@/lib/portal/push";
+import { isIosDevice, isStandaloneDisplay } from "@/lib/portal/pwa";
+import { getPushSupport, resolvePushState, type PushUiState } from "@/lib/portal/push";
+import {
+  disablePush,
+  enablePush,
+  sendTestPush,
+  syncPushOnLoad,
+  type PushDeps,
+  type PushOutcome,
+} from "@/lib/portal/push-sync";
 
 type UiState = PushUiState | "loading" | "not-configured";
 
@@ -18,90 +26,71 @@ const MESSAGES: Partial<Record<UiState, string>> = {
   "not-configured": "Notificaciones no configuradas.",
 };
 
-async function currentSubscription(): Promise<PushSubscription | null> {
-  const reg = await navigator.serviceWorker.ready;
-  return reg.pushManager.getSubscription();
-}
+const deps: PushDeps = {
+  serviceWorkerReady: () => navigator.serviceWorker.ready,
+  api: portalApi,
+};
 
 export function NotificationsButton() {
   const [state, setState] = React.useState<UiState>("loading");
   const [error, setError] = React.useState<string | null>(null);
+  const [testing, setTesting] = React.useState(false);
+  const [testResult, setTestResult] = React.useState<string | null>(null);
+  const mounted = React.useRef(false);
 
-  React.useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const support = getPushSupport({
-        hasServiceWorker: "serviceWorker" in navigator,
-        hasPushManager: "PushManager" in window,
-        hasNotification: "Notification" in window,
-        ios: isIosDevice(navigator.userAgent, navigator.maxTouchPoints),
-        standalone: isStandaloneDisplay({
-          mediaStandalone: window.matchMedia("(display-mode: standalone)").matches,
-          navigatorStandalone: (navigator as Navigator & { standalone?: boolean }).standalone,
-        }),
-      });
-      let hasSub = false;
-      if (support === "supported") {
-        try {
-          hasSub = Boolean(await currentSubscription());
-        } catch {
-          hasSub = false;
-        }
-      }
-      const permission = support === "supported" ? Notification.permission : "default";
-      if (!cancelled) setState(resolvePushState(support, permission, hasSub));
-    })();
-    return () => {
-      cancelled = true;
-    };
+  const apply = React.useCallback((outcome: PushOutcome) => {
+    if (!mounted.current) return;
+    setState(outcome.status);
+    setError(outcome.error ?? null);
   }, []);
 
-  const turnOn = async () => {
-    setError(null);
-    setState("loading");
-    try {
-      const permission = await Notification.requestPermission();
-      if (permission !== "granted") {
-        setState(permission === "denied" ? "denied" : "off");
-        return;
-      }
-      const { publicKey } = await portalApi.get<{ publicKey: string | null }>("/push/public-key");
-      if (!publicKey) {
-        setState("not-configured");
-        return;
-      }
-      const reg = await navigator.serviceWorker.ready;
-      const sub =
-        (await reg.pushManager.getSubscription()) ??
-        (await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(publicKey),
-        }));
-      const body = toSubscriptionBody(sub.toJSON());
-      if (!body) throw new Error("invalid subscription");
-      await portalApi.post("/push/subscription", body);
-      setState("on");
-    } catch {
-      setError("No se pudieron activar las notificaciones. Intente de nuevo.");
-      setState("off");
+  React.useEffect(() => {
+    mounted.current = true;
+    const support = getPushSupport({
+      hasServiceWorker: "serviceWorker" in navigator,
+      hasPushManager: "PushManager" in window,
+      hasNotification: "Notification" in window,
+      ios: isIosDevice(navigator.userAgent, navigator.maxTouchPoints),
+      standalone: isStandaloneDisplay({
+        mediaStandalone: window.matchMedia("(display-mode: standalone)").matches,
+        navigatorStandalone: (navigator as Navigator & { standalone?: boolean }).standalone,
+      }),
+    });
+    const permission = support === "supported" ? Notification.permission : "default";
+    if (support === "supported" && permission === "granted") {
+      // "on" only once the backend confirms it has this device.
+      void syncPushOnLoad(deps).then(apply);
+    } else {
+      setState(resolvePushState(support, permission, false));
     }
+    return () => {
+      mounted.current = false;
+    };
+  }, [apply]);
+
+  const reset = () => {
+    setError(null);
+    setTestResult(null);
+    setState("loading");
+  };
+
+  const turnOn = async () => {
+    reset();
+    apply(await enablePush(deps, () => Notification.requestPermission()));
   };
 
   const turnOff = async () => {
-    setError(null);
-    setState("loading");
-    try {
-      const sub = await currentSubscription();
-      if (sub) {
-        const endpoint = sub.endpoint;
-        await sub.unsubscribe();
-        await portalApi.del("/push/subscription", { endpoint });
-      }
-      setState("off");
-    } catch {
-      setError("No se pudieron desactivar las notificaciones. Intente de nuevo.");
-      setState("on");
-    }
+    reset();
+    apply(await disablePush(deps));
+  };
+
+  const sendTest = async () => {
+    setTestResult(null);
+    setTesting(true);
+    const result = await sendTestPush(deps);
+    if (!mounted.current) return;
+    setTestResult(result);
+    setTesting(false);
   };
 
   const message = MESSAGES[state];
@@ -122,6 +111,20 @@ export function NotificationsButton() {
       ) : (
         <p className="rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">{message}</p>
       )}
+      {state === "on" && (
+        <button
+          type="button"
+          disabled={testing}
+          onClick={sendTest}
+          className="mt-2 flex w-full items-center gap-2.5 rounded-xl border border-[#E5E7EB] px-3 py-2 text-sm font-medium text-[#374151] transition hover:border-brand-purple/40 hover:text-brand-purple disabled:opacity-60"
+        >
+          <Send className="size-4" />
+          Enviar prueba
+        </button>
+      )}
+      <p role="status" className="mt-1 text-xs text-muted-foreground">
+        {state === "on" ? testResult : null}
+      </p>
       {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
     </div>
   );
